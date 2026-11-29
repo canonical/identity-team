@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.20.1](https://github.com/canonical/identity-team/compare/v1.20.0...v1.20.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci:** avoid indented heredoc in openspec drift fallback ([81304df](https://github.com/canonical/identity-team/commit/81304dfe6f8c280fd1565abee35f89b8424f28bb))
+* **ci:** fix openspec drift fallback heredoc and persist credentials ([#179](https://github.com/canonical/identity-team/issues/179)) ([54ce301](https://github.com/canonical/identity-team/commit/54ce3018c432d0e5376689a272f80e4e9ae2d075))
+* **ci:** persist git credentials for opencode drift check ([0b4fa66](https://github.com/canonical/identity-team/commit/0b4fa6696d554da9149c5e677d066ba2f88e59df))
+
 ## [1.20.0](https://github.com/canonical/identity-team/compare/v1.19.2...v1.20.0) (2026-11-25)
 
 
