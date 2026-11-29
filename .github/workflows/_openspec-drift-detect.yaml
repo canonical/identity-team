@@ -69,7 +69,7 @@ jobs:
         if: github.event_name == 'pull_request' || steps.pr_state.outputs.state == 'OPEN'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          persist-credentials: false
+          persist-credentials: true
           fetch-depth: 0
 
       - name: Checkout PR Branch for ChatOps
