@@ -125,14 +125,14 @@ jobs:
               "https://raw.githubusercontent.com/canonical/identity-team/main/.agents/skills/openspec-detect-drift/SKILL.md" \
               -o .agents/skills/openspec-detect-drift/SKILL.md || {
                 echo "Warning: Could not fetch centralized skill. Creating fallback..."
-                sed -e 's/^[ ]*//' << 'EOF' > .agents/skills/openspec-detect-drift/SKILL.md
-                ---
-                name: openspec-detect-drift
-                description: Detect drift between code changes and OpenSpec specs.
-                ---
-                # Detect OpenSpec Drift
-                Audit code diff against openspec/specs/. Identify undocumented behaviors or contradictions.
-                EOF
+                printf '%s\n' \
+                  '---' \
+                  'name: openspec-detect-drift' \
+                  'description: Detect drift between code changes and OpenSpec specs.' \
+                  '---' \
+                  '# Detect OpenSpec Drift' \
+                  'Audit code diff against openspec/specs/. Identify undocumented behaviors or contradictions.' \
+                  > .agents/skills/openspec-detect-drift/SKILL.md
               }
           fi
 
