@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.0](https://github.com/canonical/identity-team/compare/v1.21.0...v1.22.0) (2026-12-03)
+
+
+### Features
+
+* support testing on canonical k8s ([758b2c1](https://github.com/canonical/identity-team/commit/758b2c16aadbeca958b1dd2999905710ff4682d0))
+* support testing on canonical k8s ([#188](https://github.com/canonical/identity-team/issues/188)) ([400377c](https://github.com/canonical/identity-team/commit/400377cb074fabc0ce4adee08672bd492a821049))
+
 ## [1.21.0](https://github.com/canonical/identity-team/compare/v1.20.1...v1.21.0) (2026-12-03)
 
 
