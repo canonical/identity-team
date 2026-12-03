@@ -32,7 +32,10 @@ jobs:
 
       - name: Install OpenSpec CLI
         if: steps.check_openspec.outputs.has_openspec == 'true'
-        run: npm install --global @fission-ai/openspec@latest
+        env:
+          # renovate: datasource=npm depName=@fission-ai/openspec
+          OPENSPEC_VERSION: "2.3.0"
+        run: npm install --global "@fission-ai/openspec@${OPENSPEC_VERSION}"
 
       - name: Discover Active OpenSpec Changes
         if: steps.check_openspec.outputs.has_openspec == 'true'
