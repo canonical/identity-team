@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/canonical/identity-team/compare/v1.20.1...v1.21.0) (2026-12-03)
+
+
+### Features
+
+* **ci:** support multi-juju channel matrix in charm integration tests ([#178](https://github.com/canonical/identity-team/issues/178)) ([995d5d4](https://github.com/canonical/identity-team/commit/995d5d406d8a0717ef20174867716ab1d9264354))
+
 ## [1.20.1](https://github.com/canonical/identity-team/compare/v1.20.0...v1.20.1) (2026-11-29)
 
 
