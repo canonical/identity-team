@@ -66,6 +66,11 @@ on:
         type: string
         required: false
         default: "1.32-strict/stable"
+      filters:
+        description: "Optional JSON/YAML flow list of dorny/paths-filter globs (e.g. '[\"**\", \"!openspec/**\"]'); if no changed files in a PR match, lint/unit/integration jobs are skipped while still reporting required checks"
+        type: string
+        required: false
+        default: ""
       juju-channels:
         description: "JSON array of Juju snap channels to test against (e.g. '[\"3.6/stable\", \"4.0/stable\"]')"
         type: string
@@ -84,7 +89,16 @@ jobs:
     runs-on: ubuntu-${{ inputs.base }}
     outputs:
       architectures: ${{ inputs.multi-arch && steps.info.outputs.architectures || '["amd64"]' }}
+      skip: ${{ steps.filter.outputs.run_ci == 'false' }}
     steps:
+      - name: Filter changed paths
+        if: ${{ github.event_name == 'pull_request' && inputs.filters != '' }}
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: 'some-with-excludes'
+          filters: |
+            run_ci: ${{ inputs.filters }}
       - name: Checkout
         if: ${{ inputs.multi-arch }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -114,21 +128,28 @@ jobs:
 
   linting:
     name: Linting
+    needs:
+      - check
     uses: ./.github/workflows/_charm-linting.yaml
     with:
       base: ${{ inputs.base }}
+      skip: ${{ needs.check.outputs.skip == 'true' }}
 
   unit-test:
     name: Unit Tests
+    if: ${{ !cancelled() && (needs.linting.result == 'success' || needs.check.outputs.skip == 'true') }}
     uses: ./.github/workflows/_charm-tests-unit.yaml
     with:
       tox-unit-test-targets: ${{ inputs.tox-unit-test-targets }}
       base: ${{ inputs.base }}
+      skip: ${{ needs.check.outputs.skip == 'true' }}
     needs:
+      - check
       - linting
 
   integration-test:
     name: Integration Tests (${{ inputs.base }} | ${{ matrix.architecture }})
+    if: ${{ !cancelled() && ((needs.linting.result == 'success' && needs.unit-test.result == 'success') || needs.check.outputs.skip == 'true') }}
     needs:
       - linting
       - unit-test
@@ -154,4 +175,5 @@ jobs:
       k8s-distribution: ${{ inputs.k8s-distribution }}
       k8s-channel: ${{ inputs.k8s-channel }}
       juju-channels: ${{ inputs.juju-channels }}
+      skip: ${{ needs.check.outputs.skip == 'true' }}
 

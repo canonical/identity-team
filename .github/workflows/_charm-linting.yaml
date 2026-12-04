@@ -8,9 +8,15 @@ on:
         type: string
         required: false
         default: "22.04"
+      skip:
+        description: Skip running lint job while still reporting check status
+        type: boolean
+        required: false
+        default: false
 jobs:
   lint:
     name: Lint
+    if: ${{ !inputs.skip }}
     runs-on: ubuntu-${{ inputs.base }}
     steps:
       - name: Checkout
