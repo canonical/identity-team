@@ -32,6 +32,7 @@ jobs:
         )
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       id-token: write
       contents: read
@@ -138,10 +139,14 @@ jobs:
 
       - name: Run OpenCode Drift Detection
         if: steps.check_specs.outputs.has_specs == 'true'
+        timeout-minutes: 12
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # latest
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_CI_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Prevent headless CI deadlocks on interactive "ask" permission prompts
+          # (e.g. external_directory /tmp/*, doom_loop, .env reads) and enforce read-only audit.
+          OPENCODE_PERMISSION: '{"edit":"deny","question":"deny","doom_loop":"deny","external_directory":{"*":"deny","/tmp/*":"allow","~/.local/share/opencode/*":"allow"},"read":{"*.env":"deny","*.env.*":"deny","*.env.example":"allow"}}'
         with:
           use_github_token: true
           model: ${{ env.MODEL }}
