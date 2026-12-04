@@ -66,6 +66,11 @@ on:
         type: string
         required: false
         default: '["3.6/stable"]'
+      skip:
+        description: Skip building and running integration tests while still reporting check status
+        type: boolean
+        required: false
+        default: false
     secrets:
       GH_USERNAME:
         required: false
@@ -80,6 +85,7 @@ jobs:
       use-charmcraftcache: ${{ inputs.use-charmcraftcache }}
       architecture: ${{ inputs.architecture }}
       base: ${{ inputs.base }}
+      skip: ${{ inputs.skip }}
 
   node-size-validation:
     runs-on: ubuntu-latest
@@ -94,7 +100,8 @@ jobs:
 
   integration-test:
     name: Integration Tests (microk8s) (${{ inputs.base }} | ${{ inputs.architecture }}${{ inputs.juju-channels != '["3.6/stable"]' && format(' | {0}', matrix.juju-channel) || '' }})
-    runs-on: ${{ fromJSON(format('["self-hosted", "{0}", "{1}", "{2}"]', inputs.architecture, inputs.node-size, inputs.base == '26.04' && 'resolute' || inputs.base == '24.04' && 'noble' || inputs.base == '22.04' && 'jammy' || inputs.base)) }}
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.skip) }}
+    runs-on: ${{ inputs.skip && 'ubuntu-latest' || fromJSON(format('["self-hosted", "{0}", "{1}", "{2}"]', inputs.architecture, inputs.node-size, inputs.base == '26.04' && 'resolute' || inputs.base == '24.04' && 'noble' || inputs.base == '22.04' && 'jammy' || inputs.base)) }}
     needs:
       - build
       - node-size-validation
@@ -105,16 +112,18 @@ jobs:
     steps:
       - name: Setup tmate session
         uses: canonical/action-tmate@baddea442daf5926b58746bfb44e2e06afd45401 # main
-        if: ${{ fromJSON(inputs.debug-enabled || 'false') }}
+        if: ${{ !inputs.skip && fromJSON(inputs.debug-enabled || 'false') }}
         timeout-minutes: 600
         with:
           detached: true
           sudo: true
 
       - name: Checkout
+        if: ${{ !inputs.skip }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup operator environment with Concierge
+        if: ${{ !inputs.skip }}
         run: |
           sudo snap install --classic concierge
           K8S_CHANNEL="${{ inputs.k8s-channel }}"
@@ -157,7 +166,7 @@ jobs:
           sudo concierge prepare --trace -c /tmp/concierge.yaml
 
       - name: Wait for Canonical K8s system rollouts
-        if: ${{ inputs.k8s-distribution == 'k8s' }}
+        if: ${{ !inputs.skip && inputs.k8s-distribution == 'k8s' }}
         run: |
           for res in deployment/cilium-operator deployment/coredns daemonset/cilium daemonset/ck-storage-rawfile-csi-node statefulset/ck-storage-rawfile-csi-controller; do
             if kubectl -n kube-system get "$res" >/dev/null 2>&1; then
@@ -166,36 +175,43 @@ jobs:
           done
 
       - name: Ensure target Juju model exists
-        if: ${{ inputs.pytest-model-option == '--model' && inputs.juju-model-name != 'testing' }}
+        if: ${{ !inputs.skip && inputs.pytest-model-option == '--model' && inputs.juju-model-name != 'testing' }}
         run: juju add-model "${{ inputs.juju-model-name }}" || juju switch "${{ inputs.juju-model-name }}"
 
       - name: Log Juju client and controller version
+        if: ${{ !inputs.skip }}
         run: |
           juju version
           juju controllers
 
       - name: Setup Python
+        if: ${{ !inputs.skip }}
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ inputs.base == '26.04' && '3.14' || inputs.base == '24.04' && '3.12' || '3.10' }}
 
       - name: Install test dependencies
+        if: ${{ !inputs.skip }}
         run: python3 -m pip install tox tox-uv uv
 
       - name: Get charm info
+        if: ${{ !inputs.skip }}
         id: get-charm-info
         run: |
           echo charm-name=$(cat charmcraft.yaml | yq '.name') >> $GITHUB_OUTPUT
 
       - name: Set CHARM_PATH envvar
+        if: ${{ !inputs.skip }}
         run: echo "CHARM_PATH=${{ github.workspace }}/${{ needs.build.outputs.charm-paths }}" >> $GITHUB_ENV
 
       - name: Download charm artifact
+        if: ${{ !inputs.skip }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ${{ github.sha }}-build-${{ inputs.base }}-${{ inputs.architecture }}
 
       - name: Run integration tests
+        if: ${{ !inputs.skip }}
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_PAT: ${{ secrets.GH_PAT }}
@@ -211,7 +227,7 @@ jobs:
 
       - name: Resolve actual juju model name
         id: resolve-model
-        if: always()
+        if: ${{ !inputs.skip && always() }}
         run: |
           if [ "${{ inputs.pytest-model-option }}" = "--juju-model" ]; then
             PREFIX="${{ inputs.juju-model-name }}"
@@ -222,28 +238,28 @@ jobs:
           fi
 
       - name: Get contexts
-        if: failure()
+        if: ${{ !inputs.skip && failure() }}
         run: kubectl config view
 
       - name: Get juju status
-        if: failure()
+        if: ${{ !inputs.skip && failure() }}
         run: juju status --relations -m ${{ steps.resolve-model.outputs.model }}
 
       - name: Dump logs
-        if: failure()
+        if: ${{ !inputs.skip && failure() }}
         uses: canonical/charming-actions/dump-logs@9180b22741d2349858e35e1dcc2fe4e11c3ebf2d # main
 
       - name: Get juju logs for the charm
-        if: ${{ failure() }}
+        if: ${{ !inputs.skip && failure() }}
         run: juju debug-log --replay --include ${{ steps.get-charm-info.outputs.charm-name }}/0 -m ${{ steps.resolve-model.outputs.model }}
 
       - name: Get container logs
-        if: ${{ failure() && (inputs.container-name != '') }}
+        if: ${{ !inputs.skip && failure() && (inputs.container-name != '') }}
         run: kubectl logs ${{ steps.get-charm-info.outputs.charm-name }}-0 -c ${{ inputs.container-name }} -n ${{ steps.resolve-model.outputs.model }}
 
       # Hack to overcome lack of tools (cat, tar) in the workload container
       - name: Get config file
-        if: ${{ failure() && (inputs.charm-config-path != '') && (inputs.container-name != '') }}
+        if: ${{ !inputs.skip && failure() && (inputs.charm-config-path != '') && (inputs.container-name != '') }}
         run: |
            juju ssh -m ${{ steps.resolve-model.outputs.model }} ${{ steps.get-charm-info.outputs.charm-name }}/0 "PYTHONPATH=agents/unit-${{ steps.get-charm-info.outputs.charm-name }}-0/charm/venv/ python3 -c '
            from ops import pebble

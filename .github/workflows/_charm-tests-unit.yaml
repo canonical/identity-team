@@ -13,10 +13,16 @@ on:
         type: string
         required: false
         default: "22.04"
+      skip:
+        description: Skip running unit tests while still reporting check status
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   unit-tests:
     name: Unit Tests
+    if: ${{ !inputs.skip }}
     runs-on: ubuntu-${{ inputs.base }}
     steps:
       - name: Checkout
