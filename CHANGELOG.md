@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.1](https://github.com/canonical/identity-team/compare/v1.22.0...v1.22.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ci:** add timeouts and non-interactive permissions to openspec drift workflow ([#187](https://github.com/canonical/identity-team/issues/187)) ([fd6dda4](https://github.com/canonical/identity-team/commit/fd6dda4ee31bea19a03ab7e71a5423775257b410))
+
 ## [1.22.0](https://github.com/canonical/identity-team/compare/v1.21.0...v1.22.0) (2026-12-03)
 
 
