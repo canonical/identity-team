@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.0](https://github.com/canonical/identity-team/compare/v1.23.1...v1.24.0) (2026-12-07)
+
+
+### Features
+
+* **ci:** add opt-in setup-lxd input for Concierge integration runners ([8129f98](https://github.com/canonical/identity-team/commit/8129f98d90f452e6a940d2a7422fed5841c94e16))
+* **ci:** add opt-in setup-lxd input for Concierge integration runners ([#198](https://github.com/canonical/identity-team/issues/198)) ([5ebf681](https://github.com/canonical/identity-team/commit/5ebf681e1ef473dc34b20cd4ac811256b44dfceb))
+
 ## [1.23.1](https://github.com/canonical/identity-team/compare/v1.23.0...v1.23.1) (2026-12-07)
 
 
