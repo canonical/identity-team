@@ -149,6 +149,8 @@ jobs:
             packages:
               - jq
             snaps:
+              charmcraft:
+                channel: latest/stable
               yq:
                 channel: latest/stable
               juju-crashdump:
