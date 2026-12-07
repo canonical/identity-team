@@ -76,6 +76,11 @@ on:
         type: string
         required: false
         default: ""
+      setup-lxd:
+        description: "Initialize LXD via Concierge (without bootstrapping a Juju controller) for charms that pack tester charms during integration tests"
+        type: boolean
+        required: false
+        default: false
     secrets:
       CHARMCRAFT_CREDENTIALS:
         required: false
@@ -171,6 +176,7 @@ jobs:
       k8s-distribution: ${{ inputs.k8s-distribution }}
       k8s-channel: ${{ inputs.k8s-channel }}
       juju-channels: ${{ inputs.juju-channels }}
+      setup-lxd: ${{ inputs.setup-lxd }}
 
   quality-gate:
     name: Quality Gate
