@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.23.1](https://github.com/canonical/identity-team/compare/v1.23.0...v1.23.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** install charmcraft in integration test runner setup ([f805c9f](https://github.com/canonical/identity-team/commit/f805c9fe2db0b889be056baf596282578f2a54c9))
+* **ci:** install charmcraft in integration test runner setup ([#194](https://github.com/canonical/identity-team/issues/194)) ([36175aa](https://github.com/canonical/identity-team/commit/36175aa18eab4689e2dde42c1432340963e70810))
+
 ## [1.23.0](https://github.com/canonical/identity-team/compare/v1.22.0...v1.23.0) (2026-12-07)
 
 
