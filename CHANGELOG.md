@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.23.0](https://github.com/canonical/identity-team/compare/v1.22.0...v1.23.0) (2026-12-07)
+
+
+### Features
+
+* **ci:** add filters input and consolidated Quality Gate check to charm-pull-request ([2a06887](https://github.com/canonical/identity-team/commit/2a06887202d2078c7a10ddd0cd0a08ad14f29b83))
+* **ci:** add filters input and consolidated Quality Gate check to charm-pull-request ([#193](https://github.com/canonical/identity-team/issues/193)) ([26eb1b2](https://github.com/canonical/identity-team/commit/26eb1b23715c2dc6d2e177f64bb5ac9c3bcadc5e))
+
+
+### Bug Fixes
+
+* **ci:** add timeouts and non-interactive permissions to openspec drift workflow ([#187](https://github.com/canonical/identity-team/issues/187)) ([fd6dda4](https://github.com/canonical/identity-team/commit/fd6dda4ee31bea19a03ab7e71a5423775257b410))
+
 ## [1.22.0](https://github.com/canonical/identity-team/compare/v1.21.0...v1.22.0) (2026-12-03)
 
 
