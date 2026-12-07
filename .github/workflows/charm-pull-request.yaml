@@ -71,6 +71,11 @@ on:
         type: string
         required: false
         default: '["3.6/stable"]'
+      filters:
+        description: "Optional JSON/YAML flow list of dorny/paths-filter globs (e.g. '[\"**\", \"!openspec/**\"]'); if no changed files in a PR match, lint/unit/integration jobs are skipped and the consolidated Quality Gate check passes"
+        type: string
+        required: false
+        default: ""
     secrets:
       CHARMCRAFT_CREDENTIALS:
         required: false
@@ -84,7 +89,16 @@ jobs:
     runs-on: ubuntu-${{ inputs.base }}
     outputs:
       architectures: ${{ inputs.multi-arch && steps.info.outputs.architectures || '["amd64"]' }}
+      skip: ${{ steps.filter.outputs.run_ci == 'false' }}
     steps:
+      - name: Filter changed paths
+        if: ${{ github.event_name == 'pull_request' && inputs.filters != '' }}
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: 'some-with-excludes'
+          filters: |
+            run_ci: ${{ inputs.filters }}
       - name: Checkout
         if: ${{ inputs.multi-arch }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -114,6 +128,9 @@ jobs:
 
   linting:
     name: Linting
+    needs:
+      - check
+    if: ${{ needs.check.outputs.skip != 'true' }}
     uses: ./.github/workflows/_charm-linting.yaml
     with:
       base: ${{ inputs.base }}
@@ -154,4 +171,51 @@ jobs:
       k8s-distribution: ${{ inputs.k8s-distribution }}
       k8s-channel: ${{ inputs.k8s-channel }}
       juju-channels: ${{ inputs.juju-channels }}
+
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - check
+      - linting
+      - unit-test
+      - integration-test
+    steps:
+      - name: Verify required jobs succeeded or were skipped
+        env:
+          CHECK_RESULT: ${{ needs.check.result }}
+          LINT_RESULT: ${{ needs.linting.result }}
+          UNIT_RESULT: ${{ needs.unit-test.result }}
+          INTEGRATION_RESULT: ${{ needs.integration-test.result }}
+          SKIP: ${{ needs.check.outputs.skip }}
+        run: |
+          {
+            echo "### CI / Quality Gate"
+            echo ""
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| check | \`$CHECK_RESULT\` |"
+            echo "| linting | \`$LINT_RESULT\` |"
+            echo "| unit-test | \`$UNIT_RESULT\` |"
+            echo "| integration-test | \`$INTEGRATION_RESULT\` |"
+            echo "| skip | \`$SKIP\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$CHECK_RESULT" != "success" ]; then
+            echo "check job failed ($CHECK_RESULT)"
+            exit 1
+          fi
+          if [ "$SKIP" = "true" ]; then
+            echo "All changed files matched skip filter; passing quality gate."
+            exit 0
+          fi
+          for job in "linting:$LINT_RESULT" "unit-test:$UNIT_RESULT" "integration-test:$INTEGRATION_RESULT"; do
+            name="${job%%:*}"
+            result="${job##*:}"
+            if [ "$result" != "success" ]; then
+              echo "$name did not succeed ($result)"
+              exit 1
+            fi
+          done
 
