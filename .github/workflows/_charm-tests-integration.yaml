@@ -66,6 +66,11 @@ on:
         type: string
         required: false
         default: '["3.6/stable"]'
+      setup-lxd:
+        description: "Initialize LXD via Concierge (without bootstrapping a Juju controller) for charms that pack tester charms during integration tests"
+        type: boolean
+        required: false
+        default: false
     secrets:
       GH_USERNAME:
         required: false
@@ -126,6 +131,9 @@ jobs:
               automatically-retry-hooks: "false"
               logging-config: "<root>=INFO;unit=DEBUG"
           providers:
+            lxd:
+              enable: ${{ inputs.setup-lxd }}
+              bootstrap: false
             k8s:
               enable: ${{ inputs.k8s-distribution == 'k8s' }}
               bootstrap: ${{ inputs.k8s-distribution == 'k8s' }}
