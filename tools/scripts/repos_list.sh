@@ -21,6 +21,10 @@ charms=(
     "authentik-worker-operator"
     "authentik-ldap-outpost-operator"
     "identity-saml-provider-operator"
+    "authorization-service-listener-operator"
+    "authorization-service-worker-operator"
+    "oathkeeper-operator"
+    "secure-token-service-operator"
 )
 
 rocks=(
