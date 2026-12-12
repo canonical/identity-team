@@ -55,7 +55,7 @@ jobs:
       - name: Run OpenSpec CLI schema validation
         env:
           # renovate: datasource=npm depName=@fission-ai/openspec
-          OPENSPEC_VERSION: "2.3.0"
+          OPENSPEC_VERSION: "2.4.0"
         run: |
           if [ -n "${{ inputs.validate-target }}" ]; then
             npx --yes "@fission-ai/openspec@${OPENSPEC_VERSION}" validate "${{ inputs.validate-target }}" --strict
