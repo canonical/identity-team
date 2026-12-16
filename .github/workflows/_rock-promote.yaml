@@ -77,14 +77,17 @@ jobs:
           echo "image=ghcr.io/${repo}:${{ inputs.release-tag }}" >> "$GITHUB_OUTPUT"
       - name: Graduate GitHub Release from pre-release to stable
         run: |
-          if gh release view "${{ inputs.release-tag }}" >/dev/null; then
+          if err=$(gh release view "${{ inputs.release-tag }}" 2>&1 >/dev/null); then
             cmd=("gh" "release" "edit" "${{ inputs.release-tag }}" "--prerelease=false")
             if [ "${{ inputs.mark-latest }}" = "true" ]; then
               cmd+=("--latest")
             fi
             "${cmd[@]}"
-          else
+          elif [ "$err" = "release not found" ]; then
             echo "Notice: GitHub release ${{ inputs.release-tag }} not found; skipping release graduation."
+          else
+            echo "$err" >&2
+            exit 1
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
