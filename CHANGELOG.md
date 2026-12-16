@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/canonical/identity-team/compare/v1.24.0...v1.25.0) (2026-12-16)
+
+
+### Features
+
+* **rock:** write Trivy CVE failure summary to step summary ([988db6c](https://github.com/canonical/identity-team/commit/988db6c67e066d030309d0f58a17306d50b3c483))
+
 ## [1.24.0](https://github.com/canonical/identity-team/compare/v1.23.1...v1.24.0) (2026-12-07)
 
 
