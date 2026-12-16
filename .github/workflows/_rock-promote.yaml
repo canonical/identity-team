@@ -77,7 +77,7 @@ jobs:
           echo "image=ghcr.io/${repo}:${{ inputs.release-tag }}" >> "$GITHUB_OUTPUT"
       - name: Graduate GitHub Release from pre-release to stable
         run: |
-          if gh release view "${{ inputs.release-tag }}" >/dev/null 2>&1; then
+          if gh release view "${{ inputs.release-tag }}" >/dev/null; then
             cmd=("gh" "release" "edit" "${{ inputs.release-tag }}" "--prerelease=false")
             if [ "${{ inputs.mark-latest }}" = "true" ]; then
               cmd+=("--latest")
@@ -88,3 +88,4 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
