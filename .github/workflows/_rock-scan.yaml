@@ -47,6 +47,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Scan image with Trivy
+        id: trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ inputs.image }}
@@ -57,6 +58,117 @@ jobs:
           ignore-unfixed: ${{ inputs.ignore-unfixed }}
           trivyignores: ${{ inputs.trivyignores }}
           skip-files: ${{ inputs.skip-files }}
+
+      - name: Write scan failure summary
+        if: ${{ failure() && steps.trivy.outcome == 'failure' }}
+        env:
+          SCAN_IMAGE: ${{ inputs.image }}
+          SCAN_SEVERITY: ${{ inputs.severity }}
+          SCAN_IGNORE_UNFIXED: ${{ inputs.ignore-unfixed }}
+          SCAN_TRIVYIGNORES: ${{ inputs.trivyignores }}
+          SCAN_SKIP_FILES: ${{ inputs.skip-files }}
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        run: |
+          if command -v trivy >/dev/null 2>&1; then
+            args=(image --quiet --format json --output trivy-results.json --exit-code 0 --cache-dir "$TRIVY_CACHE_DIR")
+            if [ -n "$SCAN_SEVERITY" ]; then
+              args+=(--severity "$SCAN_SEVERITY")
+            fi
+            if [ "$SCAN_IGNORE_UNFIXED" = "true" ]; then
+              args+=(--ignore-unfixed)
+            fi
+            if [ -n "$SCAN_TRIVYIGNORES" ] && [ -f "$SCAN_TRIVYIGNORES" ]; then
+              args+=(--ignorefile "$SCAN_TRIVYIGNORES")
+            fi
+            if [ -n "$SCAN_SKIP_FILES" ]; then
+              args+=(--skip-files "$SCAN_SKIP_FILES")
+            fi
+            if ! trivy "${args[@]}" --skip-db-update "$SCAN_IMAGE"; then
+              trivy "${args[@]}" "$SCAN_IMAGE" || true
+            fi
+          fi
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          image = os.environ["SCAN_IMAGE"]
+          severity = os.environ.get("SCAN_SEVERITY", "")
+          ignore_unfixed = os.environ.get("SCAN_IGNORE_UNFIXED", "false")
+          trivyignores = os.environ.get("SCAN_TRIVYIGNORES", "") or "none"
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          results_path = Path("trivy-results.json")
+
+          def esc(text):
+              return str(text or "").replace("|", "\\|").replace("\r", " ").replace("\n", " ").strip()
+
+          lines = [
+              "## Container Security Scan Failed",
+              "",
+              f"- **Image**: `{image}`",
+              f"- **Gate**: `severity={severity}`, `ignore-unfixed={ignore_unfixed}`, `trivyignores={trivyignores}`",
+              "",
+          ]
+
+          if not results_path.is_file():
+              lines.append(
+                  "> Trivy JSON report (`trivy-results.json`) was not generated. "
+                  "Check the `Scan image with Trivy` step logs for image pull, registry, or scanner errors."
+              )
+          else:
+              data = json.loads(results_path.read_text(encoding="utf-8"))
+              vulns = []
+              secrets = []
+              for result in data.get("Results") or []:
+                  target = result.get("Target", "")
+                  for v in result.get("Vulnerabilities") or []:
+                      vulns.append((target, v))
+                  for s in result.get("Secrets") or []:
+                      secrets.append((target, s))
+
+              if vulns:
+                  lines.append(f"Found **{len(vulns)}** blocking CVE(s):")
+                  lines.append("")
+                  lines.append("| Target | Package | CVE | Severity | Installed | Fixed Version | Title |")
+                  lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+                  for target, v in vulns:
+                      cve_id = esc(v.get("VulnerabilityID"))
+                      url = v.get("PrimaryURL") or ""
+                      cve_cell = f"[{cve_id}]({url})" if url else cve_id
+                      title = esc(v.get("Title") or v.get("Description") or "")
+                      if len(title) > 100:
+                          title = title[:97] + "..."
+                      lines.append(
+                          f"| `{esc(target)}` | `{esc(v.get('PkgName'))}` | {cve_cell} | "
+                          f"{esc(v.get('Severity'))} | `{esc(v.get('InstalledVersion'))}` | "
+                          f"`{esc(v.get('FixedVersion'))}` | {title} |"
+                      )
+                  lines.append("")
+
+              if secrets:
+                  lines.append(f"Found **{len(secrets)}** secret finding(s):")
+                  lines.append("")
+                  lines.append("| Target | Rule ID | Severity | Title | Line |")
+                  lines.append("| --- | --- | --- | --- | --- |")
+                  for target, s in secrets:
+                      lines.append(
+                          f"| `{esc(target)}` | `{esc(s.get('RuleID'))}` | {esc(s.get('Severity'))} | "
+                          f"{esc(s.get('Title'))} | {esc(s.get('StartLine'))} |"
+                      )
+                  lines.append("")
+
+              if not vulns and not secrets:
+                  lines.append(
+                      "> `Scan image with Trivy` failed, but Trivy reported `0` matching CVEs and `0` secrets "
+                      "on re-check. Inspect the `Scan image with Trivy` step logs for transient or scanner errors."
+                  )
+
+          md = "\n".join(lines) + "\n"
+          print(md)
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(md)
+          PY
 
       - name: Upload scan results to GitHub
         if: always()
