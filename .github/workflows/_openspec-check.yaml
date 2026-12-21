@@ -34,7 +34,7 @@ jobs:
         if: steps.check_openspec.outputs.has_openspec == 'true'
         env:
           # renovate: datasource=npm depName=@fission-ai/openspec
-          OPENSPEC_VERSION: "2.4.1"
+          OPENSPEC_VERSION: "2.4.2"
         run: npm install --global "@fission-ai/openspec@${OPENSPEC_VERSION}"
 
       - name: Discover Active OpenSpec Changes
